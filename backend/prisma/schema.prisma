@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ListStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+enum DiscountType {
+  NONE
+  PERCENTAGE
+  FIXED
+  BULK_QUANTITY
+  BUY_X_PAY_Y
+  PROMO_UNIT_PRICE
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  lists        ShoppingList[]
+  products     Product[]
+  brands       Brand[]
+  purchases    Purchase[]
+}
+
+model Category {
+  id        String         @id @default(uuid())
+  name      String         @unique
+  slug      String         @unique
+  icon      String         @default("tag")
+  color     String         @default("#10B981")
+  createdAt DateTime       @default(now())
+
+  products      Product[]
+  purchaseItems PurchaseItem[]
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  userId      String
+  categoryId  String
+  name        String
+  defaultUnit String   @default("un")
+  isFavorite  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category           @relation(fields: [categoryId], references: [id])
+  listItems     ShoppingListItem[]
+  purchaseItems PurchaseItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listItems     ShoppingListItem[]
+  purchaseItems PurchaseItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model ShoppingList {
+  id              String     @id @default(uuid())
+  userId          String
+  name            String
+  description     String?
+  estimatedBudget Decimal?   @db.Decimal(10, 2)
+  status          ListStatus @default(DRAFT)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     ShoppingListItem[]
+  purchases Purchase[]
+
+  @@index([userId, status])
+}
+
+model ShoppingListItem {
+  id                 String       @id @default(uuid())
+  shoppingListId     String
+  productId          String
+  brandId            String?
+  plannedQuantity    Decimal      @db.Decimal(10, 3)
+  purchasedQuantity  Decimal?     @db.Decimal(10, 3)
+  unit               String       @default("un")
+  isPurchased        Boolean      @default(false)
+  notes              String?
+  unitPrice          Decimal?     @db.Decimal(10, 2)
+  discountType       DiscountType @default(NONE)
+  discountValue      Decimal?     @db.Decimal(10, 2)
+  discountMeta       Json?
+  calculatedSubtotal Decimal?     @db.Decimal(10, 2)
+  calculatedDiscount Decimal?     @db.Decimal(10, 2)
+  calculatedTotal    Decimal?     @db.Decimal(10, 2)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  brand        Brand?       @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@index([shoppingListId])
+}
+
+model Purchase {
+  id                      String   @id @default(uuid())
+  userId                  String
+  shoppingListId          String?
+  listNameSnapshot        String
+  estimatedBudgetSnapshot Decimal? @db.Decimal(10, 2)
+  purchaseDate            DateTime @default(now())
+  itemCount               Int
+  subtotal                Decimal  @db.Decimal(10, 2)
+  discountTotal           Decimal  @db.Decimal(10, 2)
+  finalTotal              Decimal  @db.Decimal(10, 2)
+  createdAt               DateTime @default(now())
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shoppingList ShoppingList?  @relation(fields: [shoppingListId], references: [id], onDelete: SetNull)
+  items        PurchaseItem[]
+
+  @@index([userId, purchaseDate])
+}
+
+model PurchaseItem {
+  id                  String       @id @default(uuid())
+  purchaseId          String
+  productId           String
+  brandId             String?
+  categoryId          String
+  productNameSnapshot String
+  brandNameSnapshot   String?
+  quantity            Decimal      @db.Decimal(10, 3)
+  unit                String
+  unitPrice           Decimal      @db.Decimal(10, 2)
+  discountType        DiscountType @default(NONE)
+  discountValue       Decimal?     @db.Decimal(10, 2)
+  discountMeta        Json?
+  subtotal            Decimal      @db.Decimal(10, 2)
+  discountAmount      Decimal      @db.Decimal(10, 2)
+  totalPrice          Decimal      @db.Decimal(10, 2)
+  createdAt           DateTime     @default(now())
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id])
+  brand    Brand?   @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@index([purchaseId])
+  @@index([productId, createdAt])
+}
