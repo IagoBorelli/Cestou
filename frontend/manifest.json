@@ -1,0 +1,19 @@
+{
+  "name": "Cestou",
+  "short_name": "Cestou",
+  "description": "Gerenciador inteligente de listas de compras, descontos e histórico de preços.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#10B981",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

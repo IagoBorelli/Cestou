@@ -1,6 +1,7 @@
 import { apiFetch } from '../api/client.js';
-import { openModal } from '../components/modal.js';
+import { openModal, confirmModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
+import { renderSkeletonCards } from '../components/skeleton.js';
 import { formatCurrency, formatDate } from '../utils/format.js';
 
 const STATUS_LABELS = {
@@ -25,7 +26,7 @@ export function renderListsPage({ navigate }) {
       </div>
 
       <div id="lists-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <div class="card col-span-full py-12 text-center text-sm text-ink-secondary">Carregando listas...</div>
+        ${renderSkeletonCards(3)}
       </div>
     </div>
   `;
@@ -101,9 +102,16 @@ export function renderListsPage({ navigate }) {
               </div>
               <h2 class="text-base font-semibold text-ink-primary">Nenhuma lista criada ainda</h2>
               <p class="text-sm text-ink-secondary max-w-xs mt-1">Crie sua primeira lista para adicionar produtos e planejar suas compras.</p>
+              <button id="btn-empty-new-list" class="btn-primary mt-4">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Criar primeira lista</span>
+              </button>
             </div>
           `;
           if (window.lucide) window.lucide.createIcons({ nodes: [container] });
+          document.getElementById('btn-empty-new-list')?.addEventListener('click', () => {
+            openListFormModal(null, loadLists);
+          });
           return;
         }
 
@@ -170,7 +178,14 @@ export function renderListsPage({ navigate }) {
 
         container.querySelectorAll('[data-delete]').forEach((btn) => {
           btn.addEventListener('click', async () => {
-            if (!confirm('Deseja realmente excluir esta lista?')) return;
+            const confirmed = await confirmModal({
+              title: 'Excluir lista',
+              message: 'Tem certeza que deseja excluir esta lista? Essa ação não pode ser desfeita.',
+              confirmText: 'Excluir',
+              danger: true,
+            });
+            if (!confirmed) return;
+
             try {
               await apiFetch(`/api/lists/${btn.dataset.delete}`, { method: 'DELETE' });
               showToast('Lista excluída.', 'info');

@@ -1,7 +1,8 @@
 import { apiFetch } from '../api/client.js';
 import { openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
-import { formatCurrency, formatQty } from '../utils/format.js';
+import { renderSkeletonCards } from '../components/skeleton.js';
+import { formatCurrency, formatQty, UNITS } from '../utils/format.js';
 import { previewItemTotals } from '../services/discountPreview.js';
 
 const DISCOUNT_LABELS = {
@@ -38,16 +39,28 @@ export function renderShoppingModePage({ params, navigate }) {
           <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
             <div id="shop-progress-bar" class="h-full bg-brand-emerald transition-all duration-300" style="width: 0%"></div>
           </div>
+
+          <!-- Busca rápida + Item Extra -->
+          <div class="flex items-center gap-2 mt-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="shop-search" type="search" placeholder="Buscar produto na lista..." class="input-field py-2 pl-9 text-xs" />
+            </div>
+            <button id="btn-add-extra" class="btn-secondary py-2 px-3 text-xs shrink-0">
+              <i data-lucide="plus" class="w-4 h-4 text-brand-emerald"></i>
+              <span>Extra</span>
+            </button>
+          </div>
         </div>
       </header>
 
       <!-- Lista de Produtos -->
       <main id="shop-items-container" class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 space-y-6">
-        <div class="card py-12 text-center text-sm text-ink-secondary">Carregando produtos...</div>
+        ${renderSkeletonCards(3, 'grid-cols-1')}
       </main>
 
       <!-- Resumo Financeiro Fixo no Rodapé -->
-      <footer class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <footer class="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div class="max-w-3xl mx-auto space-y-2.5">
           <div class="flex items-center justify-between text-xs text-ink-secondary">
             <div class="flex items-center gap-3">
@@ -75,15 +88,19 @@ export function renderShoppingModePage({ params, navigate }) {
   const mount = () => {
     let currentList = null;
     let userBrands = [];
+    let categories = [];
+    let searchQuery = '';
 
     const loadData = async () => {
       try {
-        const [listRes, brandsRes] = await Promise.all([
+        const [listRes, brandsRes, catRes] = await Promise.all([
           apiFetch(`/api/lists/${listId}`),
           apiFetch('/api/brands'),
+          apiFetch('/api/categories'),
         ]);
         currentList = listRes.data.list;
         userBrands = brandsRes.data.brands;
+        categories = catRes.data.categories;
         renderShoppingUI();
       } catch (err) {
         showToast(err.message, 'error');
@@ -134,6 +151,12 @@ export function renderShoppingModePage({ params, navigate }) {
       btnFinalize.disabled = purchased.length === 0;
 
       const container = document.getElementById('shop-items-container');
+      const matchSearch = (i) =>
+        !searchQuery || i.product.name.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const filteredPending = pending.filter(matchSearch);
+      const filteredPurchased = purchased.filter(matchSearch);
+
       const renderItemCard = (item) => {
         const checked = item.isPurchased;
         return `
@@ -173,28 +196,49 @@ export function renderShoppingModePage({ params, navigate }) {
       };
 
       let sectionsHtml = '';
-      if (pending.length) {
-        sectionsHtml += `
-          <section class="space-y-2.5">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-ink-secondary px-1">Pendentes (${pending.length})</h2>
-            ${pending.map(renderItemCard).join('')}
-          </section>
-        `;
-      }
 
-      if (purchased.length) {
-        sectionsHtml += `
-          <section class="space-y-2.5">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700 px-1">No carrinho (${purchased.length})</h2>
-            ${purchased.map(renderItemCard).join('')}
-          </section>
+      if (!filteredPending.length && !filteredPurchased.length) {
+        sectionsHtml = `
+          <div class="card py-12 text-center">
+            <i data-lucide="search-x" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+            <p class="text-sm font-semibold text-ink-primary">Nenhum produto encontrado</p>
+            <p class="text-xs text-ink-secondary mt-1">Tente outro termo ou toque em "+ Extra" para adicionar um item agora.</p>
+          </div>
         `;
+      } else {
+        if (filteredPending.length) {
+          const groupedPending = filteredPending.reduce((acc, item) => {
+            const cat = item.product.category.name;
+            if (!acc[cat]) acc[cat] = [];
+            acc[cat].push(item);
+            return acc;
+          }, {});
+
+          sectionsHtml += Object.entries(groupedPending)
+            .map(
+              ([catName, catItems]) => `
+              <section class="space-y-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-ink-secondary px-1">${catName} (${catItems.length})</h2>
+                ${catItems.map(renderItemCard).join('')}
+              </section>
+            `
+            )
+            .join('');
+        }
+
+        if (filteredPurchased.length) {
+          sectionsHtml += `
+            <section class="space-y-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700 px-1">No carrinho (${filteredPurchased.length})</h2>
+              ${filteredPurchased.map(renderItemCard).join('')}
+            </section>
+          `;
+        }
       }
 
       container.innerHTML = sectionsHtml;
       if (window.lucide) window.lucide.createIcons({ nodes: [container] });
 
-      // Checkbox: se já comprado, desmarca direto; se pendente, abre Bottom Sheet
       container.querySelectorAll('[data-toggle-item]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const item = currentList.items.find((i) => i.id === btn.dataset.toggleItem);
@@ -217,7 +261,6 @@ export function renderShoppingModePage({ params, navigate }) {
         });
       });
 
-      // Clicar no item ou em "Registrar" abre o Bottom Sheet para preencher/editar
       container.querySelectorAll('[data-edit-item]').forEach((el) => {
         el.addEventListener('click', () => {
           const item = currentList.items.find((i) => i.id === el.dataset.editItem);
@@ -264,7 +307,6 @@ export function renderShoppingModePage({ params, navigate }) {
               </select>
             </div>
 
-            <!-- Campos dinâmicos de desconto -->
             <div id="discount-fields" class="space-y-3"></div>
 
             <div>
@@ -272,7 +314,6 @@ export function renderShoppingModePage({ params, navigate }) {
               <input name="notes" type="text" value="${item.notes || ''}" placeholder="Ex: Embalagem econômica" class="input-field" />
             </div>
 
-            <!-- Prévia em tempo real -->
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1 text-sm">
               <div class="flex justify-between text-ink-secondary">
                 <span>Subtotal</span>
@@ -409,7 +450,69 @@ export function renderShoppingModePage({ params, navigate }) {
       });
     };
 
-    // Modal de Confirmação para Finalizar Compra
+    // Busca rápida
+    document.getElementById('shop-search')?.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderShoppingUI();
+    });
+
+    // Adicionar item extra durante a compra
+    document.getElementById('btn-add-extra')?.addEventListener('click', () => {
+      openModal({
+        title: 'Adicionar item extra',
+        contentHtml: `
+          <form id="extra-item-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-ink-secondary mb-1">Produto *</label>
+              <input name="productName" type="text" required placeholder="Ex: Chocolate, Água" class="input-field" autofocus />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-ink-secondary mb-1">Categoria *</label>
+                <select name="categoryId" class="input-field">
+                  ${categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-ink-secondary mb-1">Unidade</label>
+                <select name="unit" class="input-field">
+                  ${UNITS.map((u) => `<option value="${u}">${u}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-ink-secondary mb-1">Quantidade *</label>
+              <input name="plannedQuantity" type="number" step="0.01" min="0.01" value="1" inputmode="decimal" required class="input-field" />
+            </div>
+            <button type="submit" class="btn-primary w-full py-3">Adicionar à lista</button>
+          </form>
+        `,
+        onMount: ({ close }) => {
+          const form = document.getElementById('extra-item-form');
+          form?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await apiFetch(`/api/lists/${listId}/items`, {
+                method: 'POST',
+                body: {
+                  productName: form.productName.value.trim(),
+                  categoryId: form.categoryId.value,
+                  unit: form.unit.value,
+                  plannedQuantity: Number(form.plannedQuantity.value),
+                },
+              });
+              showToast('Item extra adicionado!', 'success');
+              close();
+              loadData();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        },
+      });
+    });
+
+    // Finalizar Compra
     document.getElementById('btn-open-finalize')?.addEventListener('click', () => {
       const { purchased, pending, subtotal, discount, total, budget } = getSummary();
       openModal({

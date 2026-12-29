@@ -15,5 +15,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`SmartBuy rodando em http://localhost:${PORT}`);
+  console.log(`Cestou rodando em http://localhost:${PORT}`);
 });

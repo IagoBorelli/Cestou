@@ -1,6 +1,7 @@
 import { apiFetch } from '../api/client.js';
 import { openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
+import { renderSkeletonCards } from '../components/skeleton.js';
 import { formatCurrency, formatQty, UNITS } from '../utils/format.js';
 
 export function renderListDetailPage({ params, navigate }) {
@@ -14,8 +15,13 @@ export function renderListDetailPage({ params, navigate }) {
           <a href="/lists" data-link class="btn-secondary p-2.5 shrink-0">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
           </a>
-          <div>
-            <h1 id="list-title" class="text-2xl font-bold tracking-tight text-brand-navy">Carregando...</h1>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="list-title" class="text-2xl font-bold tracking-tight text-brand-navy truncate">Carregando...</h1>
+              <button id="btn-edit-list" title="Editar lista" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-emerald hover:bg-slate-100 shrink-0">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+            </div>
             <p id="list-meta" class="text-xs text-ink-secondary mt-0.5"></p>
           </div>
         </div>
@@ -31,7 +37,7 @@ export function renderListDetailPage({ params, navigate }) {
         </div>
       </div>
 
-      <!-- Barra de Ação para o Modo Compra (Etapa 4) -->
+      <!-- Barra de Ação para o Modo Compra -->
       <div id="start-shopping-bar" class="hidden card bg-brand-navy text-white border-none flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <p class="text-sm font-semibold">Tudo pronto para ir ao supermercado?</p>
@@ -44,7 +50,9 @@ export function renderListDetailPage({ params, navigate }) {
       </div>
 
       <!-- Itens agrupados por categoria -->
-      <div id="items-container" class="space-y-4"></div>
+      <div id="items-container" class="space-y-4">
+        ${renderSkeletonCards(2, 'grid-cols-1')}
+      </div>
     </div>
   `;
 
@@ -92,7 +100,6 @@ export function renderListDetailPage({ params, navigate }) {
         return;
       }
 
-      // Agrupar por categoria
       const grouped = currentList.items.reduce((acc, item) => {
         const catName = item.product.category.name;
         if (!acc[catName]) acc[catName] = [];
@@ -113,7 +120,7 @@ export function renderListDetailPage({ params, navigate }) {
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5">
                       <p class="text-sm font-semibold text-ink-primary truncate">${item.product.name}</p>
-                      <button data-fav-product="${item.product.id}" data-is-fav="${item.product.isFavorite}" title="Favoritar produto" class="text-slate-300 hover:text-amber-500">
+                      <button data-fav-product="${item.product.id}" data-is-fav="${item.product.isFavorite}" title="Favoritar produto" class="p-1 text-slate-300 hover:text-amber-500">
                         <i data-lucide="star" class="w-3.5 h-3.5 ${item.product.isFavorite ? 'fill-amber-400 text-amber-400' : ''}"></i>
                       </button>
                     </div>
@@ -122,9 +129,9 @@ export function renderListDetailPage({ params, navigate }) {
 
                   <div class="flex items-center gap-2 shrink-0">
                     <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50">
-                      <button data-qty-minus="${item.id}" data-qty="${item.plannedQuantity}" class="px-2.5 py-1.5 text-ink-secondary hover:text-ink-primary font-bold">-</button>
+                      <button data-qty-minus="${item.id}" data-qty="${item.plannedQuantity}" class="w-9 h-9 flex items-center justify-center text-ink-secondary hover:text-ink-primary font-bold text-base">-</button>
                       <span class="px-2 text-xs font-semibold text-ink-primary min-w-[3.5rem] text-center">${formatQty(item.plannedQuantity)} ${item.unit}</span>
-                      <button data-qty-plus="${item.id}" data-qty="${item.plannedQuantity}" class="px-2.5 py-1.5 text-ink-secondary hover:text-ink-primary font-bold">+</button>
+                      <button data-qty-plus="${item.id}" data-qty="${item.plannedQuantity}" class="w-9 h-9 flex items-center justify-center text-ink-secondary hover:text-ink-primary font-bold text-base">+</button>
                     </div>
                     <button data-remove-item="${item.id}" class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50">
                       <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -142,7 +149,6 @@ export function renderListDetailPage({ params, navigate }) {
 
       if (window.lucide) window.lucide.createIcons({ nodes: [container] });
 
-      // Eventos de quantidade (+/-)
       container.querySelectorAll('[data-qty-minus], [data-qty-plus]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const id = btn.dataset.qtyMinus || btn.dataset.qtyPlus;
@@ -160,7 +166,6 @@ export function renderListDetailPage({ params, navigate }) {
         });
       });
 
-      // Remover item
       container.querySelectorAll('[data-remove-item]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           try {
@@ -173,7 +178,6 @@ export function renderListDetailPage({ params, navigate }) {
         });
       });
 
-      // Alternar favorito
       container.querySelectorAll('[data-fav-product]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const nextFav = btn.dataset.isFav !== 'true';
@@ -191,6 +195,52 @@ export function renderListDetailPage({ params, navigate }) {
       });
     };
 
+    // Modal: Editar lista inline
+    document.getElementById('btn-edit-list')?.addEventListener('click', () => {
+      if (!currentList) return;
+      openModal({
+        title: 'Editar lista',
+        contentHtml: `
+          <form id="edit-list-inline-form" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-ink-primary mb-1.5">Nome da lista *</label>
+              <input name="name" type="text" required value="${currentList.name}" class="input-field" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-ink-primary mb-1.5">Descrição</label>
+              <input name="description" type="text" value="${currentList.description || ''}" class="input-field" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-ink-primary mb-1.5">Orçamento estimado (R$)</label>
+              <input name="estimatedBudget" type="number" step="0.01" min="0" inputmode="decimal" value="${currentList.estimatedBudget || ''}" class="input-field" />
+            </div>
+            <button type="submit" class="btn-primary w-full py-3">Salvar alterações</button>
+          </form>
+        `,
+        onMount: ({ close }) => {
+          const form = document.getElementById('edit-list-inline-form');
+          form?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await apiFetch(`/api/lists/${listId}`, {
+                method: 'PUT',
+                body: {
+                  name: form.name.value.trim(),
+                  description: form.description.value.trim() || null,
+                  estimatedBudget: form.estimatedBudget.value ? Number(form.estimatedBudget.value) : null,
+                },
+              });
+              showToast('Lista atualizada!', 'success');
+              close();
+              loadData();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        },
+      });
+    });
+
     // Modal: Adicionar Produto
     document.getElementById('btn-add-item')?.addEventListener('click', () => {
       openModal({
@@ -199,7 +249,7 @@ export function renderListDetailPage({ params, navigate }) {
           <form id="add-item-form" class="space-y-4">
             <div>
               <label class="block text-sm font-medium text-ink-primary mb-1.5">Nome do produto *</label>
-              <input name="productName" type="text" required placeholder="Ex: Arroz, Feijão, Detergente" class="input-field" />
+              <input name="productName" type="text" required placeholder="Ex: Arroz, Feijão, Detergente" class="input-field" autofocus />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>

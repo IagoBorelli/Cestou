@@ -12,9 +12,9 @@ export function renderRegisterPage({ navigate }) {
       <div class="sm:mx-auto sm:w-full sm:max-w-md animate-view">
         <div class="flex items-center justify-center gap-2.5 mb-8">
           <div class="w-10 h-10 rounded-xl bg-brand-emerald flex items-center justify-center text-white shadow-sm">
-            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <i data-lucide="shopping-basket" class="w-5 h-5"></i>
           </div>
-          <span class="text-2xl font-bold tracking-tight text-brand-navy">Smart<span class="text-brand-emerald">Buy</span></span>
+          <span class="text-2xl font-bold tracking-tight text-brand-navy">Cest<span class="text-brand-emerald">ou</span></span>
         </div>
 
         <div class="card p-6 sm:p-8">
