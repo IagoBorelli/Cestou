@@ -6,15 +6,15 @@ export function openModal({ title, contentHtml, onMount }) {
 
   root.innerHTML = `
     <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
-      <div class="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col animate-view border border-slate-200/80">
+      <div class="w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col animate-view border border-slate-200/80 dark:border-slate-800">
         <!-- Handle visual para mobile -->
         <div class="sm:hidden flex justify-center pt-2.5 pb-1">
           <div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
         </div>
 
-        <div class="flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-slate-100">
+        <div class="flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800">
           <h3 class="text-base font-bold text-brand-navy truncate pr-2">${title}</h3>
-          <button id="modal-close-btn" aria-label="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-ink-primary">
+          <button id="modal-close-btn" aria-label="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-ink-primary">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
