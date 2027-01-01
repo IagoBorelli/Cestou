@@ -20,7 +20,7 @@ export function renderShoppingModePage({ params, navigate }) {
   const html = `
     <div class="min-h-screen flex flex-col bg-surface-bg pb-36">
       <!-- Header Compacto Fixo -->
-      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3">
+      <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3">
         <div class="max-w-3xl mx-auto">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">

@@ -5,7 +5,7 @@ import { setUser } from '../services/authState.js';
 export function renderRegisterPage({ navigate }) {
   const html = `
     <div class="min-h-screen flex flex-col justify-center px-4 py-12 bg-surface-bg relative">
-      <button data-theme-toggle title="Alternar tema" class="btn-secondary p-2.5 fixed top-4 right-4">
+      <button data-theme-toggle title="Alternar tema" class="btn-secondary p-2.5 fixed top-[calc(1rem+env(safe-area-inset-top))] right-4">
         <i data-lucide="moon" class="w-4 h-4"></i>
       </button>
 

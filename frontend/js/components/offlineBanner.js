@@ -4,7 +4,7 @@ export function initConnectionMonitor() {
   const banner = document.createElement('div');
   banner.id = 'offline-banner';
   banner.className =
-    'hidden fixed top-0 inset-x-0 z-[60] bg-amber-500 text-white text-xs font-semibold text-center py-2 px-4 shadow-md';
+  'hidden fixed top-0 inset-x-0 z-[60] bg-amber-500 text-white text-xs font-semibold text-center pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 px-4 shadow-md';
   banner.innerHTML =
     'Sem conexão com a internet. Alterações não serão salvas até a conexão retornar.';
   document.body.appendChild(banner);
